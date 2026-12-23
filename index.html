@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공동교육과정 선호도 조사</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f6f2;
+      --surface: #ffffff;
+      --ink: #16181d;
+      --muted: #646b78;
+      --line: #e2e4e8;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .mode-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    /* 설문 뷰 */
+    .survey-wrap {
+      max-width: 520px;
+      margin: 24px auto 0;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+    .desc {
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--ink);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--ink);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .chips-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 18px 0 8px;
+      font-weight: 600;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .chip:hover {
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    .msg {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 20px;
+    }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--danger); }
+
+    /* 관리자 뷰 */
+    .hidden { display: none !important; }
+    .admin-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-outline {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-outline:hover { border-color: var(--ink); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .table-scroll {
+      max-height: 320px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">공동교육과정 선호도 조사</div>
+    <button id="toggleModeBtn" class="mode-btn" type="button">관리자 모드</button>
+  </header>
+
+  <main>
+    <!-- 학생 익명 제출 화면 -->
+    <section id="surveyView" class="survey-wrap">
+      <div class="eyebrow">Anonymous Survey</div>
+      <h1>가장 듣고 싶은<br/>공동교육과정 과목은?</h1>
+      <p class="desc">익명으로 진행되며, 1인당 가장 희망하는 과목 1개만 입력해 제출해 주세요.</p>
+
+      <div class="card">
+        <form id="surveyForm">
+          <label for="subjectInput">희망 과목명</label>
+          <input
+            id="subjectInput"
+            type="text"
+            maxlength="50"
+            placeholder="예: 프로그래밍, 고급 수학Ⅰ, 심리학"
+            autocomplete="off"
+            required
+          />
+          <button id="submitBtn" class="btn-primary" type="submit">제출하기</button>
+          <div id="surveyMsg" class="msg"></div>
+        </form>
+
+        <div class="chips-label">자주 선택하는 과목 (누르면 자동 입력)</div>
+        <div class="chips" id="chipsContainer">
+          <button type="button" class="chip">프로그래밍</button>
+          <button type="button" class="chip">인공지능 기초</button>
+          <button type="button" class="chip">고급 수학Ⅰ</button>
+          <button type="button" class="chip">고급 물리학</button>
+          <button type="button" class="chip">고급 화학</button>
+          <button type="button" class="chip">고급 생명과학</button>
+          <button type="button" class="chip">심리학</button>
+          <button type="button" class="chip">국제 경제</button>
+          <button type="button" class="chip">보건</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 관리자 로그인 화면 -->
+    <section id="adminLoginView" class="survey-wrap hidden">
+      <div class="eyebrow">Admin Only</div>
+      <h1>관리자 인증</h1>
+      <p class="desc">집계 현황과 응답 목록을 보려면 비밀번호를 입력하세요.</p>
+
+      <div class="card">
+        <form id="adminLoginForm">
+          <label for="adminPwInput">비밀번호</label>
+          <input id="adminPwInput" type="password" placeholder="비밀번호 입력" required />
+          <button id="loginBtn" class="btn-primary" type="submit">확인</button>
+          <div id="loginMsg" class="msg"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 관리자 대시보드 화면 -->
+    <section id="adminDashView" class="hidden">
+      <div class="admin-header">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">Dashboard</div>
+          <h1 style="font-size:24px; margin:0;">공동교육과정 집계 현황</h1>
+        </div>
+        <div class="admin-actions">
+          <button id="refreshBtn" class="btn-outline" type="button">새로고침</button>
+          <button id="csvBtn" class="btn-outline" type="button">CSV 다운로드</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">총 응답 수</div>
+          <div class="stat-value" id="statTotal">0명</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">최다 득표 과목</div>
+          <div class="stat-value" id="statTop">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">제출된 과목 종류</div>
+          <div class="stat-value" id="statUnique">0개</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">과목별 선호도 분포</div>
+        <div class="chart-wrap">
+          <canvas id="rankChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">최근 제출 목록 (최신 200건)</div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>과목명</th>
+                <th>제출 시각</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ▼ 새 Supabase 프로젝트의 Project Settings > API 값으로 교체하세요
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentView = 'survey'; // survey | login | dash
+    let cachedPassword = '';
+    let lastRanking = [];
+    let chartInstance = null;
+
+    const surveyView = document.getElementById('surveyView');
+    const adminLoginView = document.getElementById('adminLoginView');
+    const adminDashView = document.getElementById('adminDashView');
+    const toggleModeBtn = document.getElementById('toggleModeBtn');
+
+    function setView(view) {
+      currentView = view;
+      surveyView.classList.toggle('hidden', view !== 'survey');
+      adminLoginView.classList.toggle('hidden', view !== 'login');
+      adminDashView.classList.toggle('hidden', view !== 'dash');
+      toggleModeBtn.textContent = view === 'survey' ? '관리자 모드' : '설문으로 돌아가기';
+    }
+
+    toggleModeBtn.addEventListener('click', () => {
+      if (currentView === 'survey') {
+        setView(cachedPassword ? 'dash' : 'login');
+        if (cachedPassword) loadStats();
+      } else {
+        setView('survey');
+      }
+    });
+
+    // 추천 과목 칩 클릭
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.getElementById('subjectInput').value = chip.textContent.trim();
+        document.getElementById('subjectInput').focus();
+      });
+    });
+
+    // 익명 제출 (단순 INSERT -> 700명 동시 요청도 여유)
+    const surveyForm = document.getElementById('surveyForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const surveyMsg = document.getElementById('surveyMsg');
+
+    surveyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('subjectInput');
+      const subject = input.value.trim();
+      if (!subject) return;
+
+      submitBtn.disabled = true;
+      surveyMsg.className = 'msg';
+      surveyMsg.textContent = '제출 중...';
+
+      const { error } = await supabaseClient
+        .from('course_surveys')
+        .insert([{ subject_name: subject }]);
+
+      if (error) {
+        surveyMsg.className = 'msg err';
+        surveyMsg.textContent = '제출에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+      } else {
+        surveyMsg.className = 'msg ok';
+        surveyMsg.textContent = `"${subject}" 제출이 완료되었습니다. 감사합니다!`;
+        input.value = '';
+      }
+
+      submitBtn.disabled = false;
+    });
+
+    // 관리자 로그인
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('adminPwInput').value;
+      const loginMsg = document.getElementById('loginMsg');
+      loginMsg.className = 'msg';
+      loginMsg.textContent = '확인 중...';
+
+      const ok = await loadStats(pw);
+      if (ok) {
+        cachedPassword = pw;
+        document.getElementById('adminPwInput').value = '';
+        loginMsg.textContent = '';
+        setView('dash');
+      } else {
+        loginMsg.className = 'msg err';
+        loginMsg.textContent = '비밀번호가 올바르지 않습니다.';
+      }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => loadStats(cachedPassword));
+
+    // CSV 다운로드 (엑셀 한글 깨짐 방지 BOM 포함)
+    document.getElementById('csvBtn').addEventListener('click', () => {
+      if (!lastRanking.length) return;
+      const rows = [['순위', '과목명', '득표수']];
+      lastRanking.forEach((item, idx) => rows.push([idx + 1, item.label, item.count]));
+      const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '공동교육과정_선호도_집계.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function loadStats(pw = cachedPassword) {
+      const { data, error } = await supabaseClient.rpc('get_survey_stats', {
+        admin_password: pw,
+      });
+
+      if (error || !data) return false;
+
+      document.getElementById('statTotal').textContent = `${data.total_count}명`;
+      document.getElementById('statUnique').textContent = `${data.unique_count}개`;
+      lastRanking = data.ranking || [];
+      document.getElementById('statTop').textContent = lastRanking.length
+        ? `${lastRanking[0].label} (${lastRanking[0].count})`
+        : '-';
+
+      renderChart(lastRanking);
+      renderLogs(data.logs || []);
+      return true;
+    }
+
+    function renderChart(ranking) {
+      const ctx = document.getElementById('rankChart').getContext('2d');
+      const wrap = ctx.canvas.parentElement;
+      wrap.style.height = Math.max(260, ranking.length * 36) + 'px';
+
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ranking.map((r) => r.label),
+          datasets: [{
+            label: '득표수',
+            data: ranking.map((r) => r.count),
+            backgroundColor: '#16181d',
+            borderRadius: 4,
+            barThickness: 20,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, precision: 0 },
+              grid: { color: '#eceef2' },
+            },
+            y: {
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    function renderLogs(logs) {
+      const tbody = document.getElementById('logsBody');
+      tbody.innerHTML = logs.map((row) => {
+        const dt = new Date(row.created_at).toLocaleString('ko-KR', {
+          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+        const safeName = row.subject_name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<tr><td>${row.id}</td><td>${safeName}</td><td>${dt}</td></tr>`;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
